@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>My profile | StenoLipi</title>
+<style>
+:root{--bg:#f3f6f5;--card:#fff;--ink:#17262b;--muted:#5d6f74;--line:#d5e0de;--brand:#0f6b63;--on:#fff;--red:#c0392b;color-scheme:light dark}
+@media(prefers-color-scheme:dark){:root{--bg:#101a1d;--card:#182529;--ink:#e6efee;--muted:#9db0b3;--line:#2c3e43;--brand:#4fc1b3;--on:#06211e;--red:#ff7b6e}}
+*{box-sizing:border-box;margin:0}
+body{font:15px/1.5 system-ui,sans-serif;background:var(--bg);color:var(--ink)}
+header,main{max-width:760px;margin:auto;padding:14px}
+header{display:flex;justify-content:space-between;align-items:center;position:relative}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer;border:1px solid var(--line);background:var(--card);border-radius:8px;padding:9px 14px}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--brand)}
+.primary{background:var(--brand);color:var(--on);border-color:var(--brand)}
+.danger{color:var(--red)}
+.avatar{width:42px;height:42px;border-radius:50%;padding:0;font-weight:700;background:var(--brand);color:var(--on)}
+#menu{position:absolute;right:14px;top:64px;width:220px;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:6px;box-shadow:0 8px 24px #0003;z-index:2}
+#menu button{display:block;width:100%;text-align:left;border:0}
+section{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;margin-bottom:12px}
+/* shorthand notebook: ruled lines + red margin */
+.note{padding-left:52px;background:linear-gradient(90deg,transparent 36px,var(--red) 36px,var(--red) 38px,transparent 38px),repeating-linear-gradient(transparent 0 31px,var(--line) 31px 32px),var(--card);line-height:32px}
+.note h1{font:700 26px/32px Georgia,serif}
+.note .row{display:flex;gap:8px;flex-wrap:wrap;margin-top:16px}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:12px;margin-bottom:12px}
+.stats section{margin:0}
+.stats b{display:block;font-size:24px}
+small,.muted{color:var(--muted)}
+h2{font-size:17px;margin-bottom:10px}
+.ladder{display:flex;gap:6px;overflow-x:auto}
+.ladder span{flex:1;min-width:46px;text-align:center;border:1px solid var(--line);border-radius:8px;padding:8px}
+.ladder .on{background:var(--brand);color:var(--on)}
+li{display:flex;justify-content:space-between;gap:12px;padding:9px 0;border-top:1px solid var(--line)}
+ul{list-style:none;padding:0}
+dialog{margin:auto;width:min(340px,92vw);background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:12px;padding:18px}
+dialog::backdrop{background:#0007}
+label{display:block;margin-bottom:10px}
+input,select{width:100%;padding:9px;border:1px solid var(--line);border-radius:8px;background:var(--bg)}
+.row{display:flex;gap:8px;justify-content:flex-start}
+</style>
+</head>
+<body>
+<header>
+  <strong>StenoLipi</strong>
+  <button class="avatar" id="av" aria-label="Account menu" aria-expanded="false"></button>
+  <nav id="menu" hidden>
+    <button data-act="edit">Edit profile</button>
+    <button data-act="password">Change password</button>
+    <button data-act="settings">Settings</button>
+    <button data-go="#results">My results</button>
+    <button data-act="help">Help and support</button>
+    <button data-act="logout" class="danger">Log out</button>
+  </nav>
+</header>
+<main>
+  <section class="note">
+    <h1 id="name"></h1>
+    <p class="muted">Student ID: <span id="sid"></span></p>
+    <p class="muted" id="mail"></p>
+    <p class="muted">Preparing for: <span id="exam"></span></p>
+    <div class="row">
+      <button class="primary" data-act="practice">Start practising</button>
+      <button data-act="edit">Edit profile</button>
+    </div>
+  </section>
+  <div class="stats" id="stats"></div>
+  <section><h2>Speed ladder (WPM)</h2><div class="ladder" id="ladder"></div></section>
+  <section id="results"><h2>Recent tests</h2><ul id="tests"></ul></section>
+</main>
+<dialog id="dlg"><form method="dialog" id="form"></form></dialog>
+<script>
+// DEMO DATA: replace with the logged-in user's real data
+let user={name:"Demo Student",id:"SL0001",email:"student@example.com",exam:"SSC Grade C",speed:60,
+ tests:[{title:"Dictation 1",wpm:60,acc:96},{title:"Dictation 2",wpm:60,acc:91}]};
+try{Object.assign(user,JSON.parse(localStorage.getItem("sl_profile"))||{})}catch(e){}
+
+const $=id=>document.getElementById(id);
+const el=(tag,text,cls)=>{const e=document.createElement(tag);e.textContent=text;if(cls)e.className=cls;return e};
+
+function render(){
+  $("name").textContent=user.name;$("sid").textContent=user.id;$("mail").textContent=user.email;$("exam").textContent=user.exam;
+  $("av").textContent=user.name.trim().charAt(0).toUpperCase();
+  const a=user.tests.map(t=>t.acc),n=a.length;
+  $("stats").replaceChildren(...[["Average accuracy",n?(a.reduce((x,y)=>x+y,0)/n).toFixed(1)+"%":"—"],["Best accuracy",n?Math.max(...a)+"%":"—"],["Tests taken",n],["Current speed",user.speed+" WPM"]].map(([k,v])=>{const s=el("section","");s.append(el("small",k),el("b",v));return s}));
+  $("ladder").replaceChildren(...[60,70,80,90,100,110,120].map(s=>el("span",s,s<=user.speed?"on":"")));
+  $("tests").replaceChildren(...(n?user.tests.map(t=>{const li=el("li","");li.append(el("span",t.title+" ("+t.wpm+" WPM)"),el("b",t.acc+"%"));return li}):[el("li","No tests yet. Start your first dictation.")]));
+}
+
+function open(title,body,ok,onOk){
+  $("form").innerHTML=`<h2>${title}</h2>${body}<div class="row">${ok?`<button class="primary" value="ok">${ok}</button>`:""}<button value="no" formnovalidate>Close</button></div>`;
+  $("dlg").returnValue="";
+  $("dlg").onclose=()=>{if($("dlg").returnValue==="ok")onOk()};
+  $("dlg").showModal();
+}
+const save=()=>{try{localStorage.setItem("sl_profile",JSON.stringify({name:user.name,email:user.email,exam:user.exam}))}catch(e){}render()};
+
+const actions={
+  edit(){
+    open("Edit profile",'<label>Name<input id="fn" required></label><label>Email<input id="fe" type="email" required></label><label>Exam<select id="fx"><option>SSC Grade C</option><option>SSC Grade D</option><option>High Court Steno</option><option>Other</option></select></label>',"Save",()=>{user.name=$("fn").value;user.email=$("fe").value;user.exam=$("fx").value;save()});
+    $("fn").value=user.name;$("fe").value=user.email;$("fx").value=user.exam;
+  },
+  password(){open("Change password","<p>Password change will work after login is connected.</p><br>")},
+  settings(){open("Settings","<p>Add your settings here, such as dictation speed and language.</p><br>")},
+  help(){open("Help and support","<p>Add your contact email or WhatsApp link here.</p><br>")},
+  practice(){location.href="index.html"}, // change to your dictation page
+  logout(){open("Log out?","<p>You will need to log in again.</p><br>","Log out",()=>{
+    try{localStorage.removeItem("sl_profile")}catch(e){}
+    // Firebase: await signOut(auth)   |   Supabase: await supabase.auth.signOut()
+    location.href="index.html";
+  })}
+};
+
+const toggle=show=>{$("menu").hidden=!show;$("av").setAttribute("aria-expanded",show)};
+document.addEventListener("click",e=>{
+  const b=e.target.closest("button");
+  if(b===$("av"))return toggle($("menu").hidden);
+  toggle(false);
+  if(b?.dataset.act)actions[b.dataset.act]();
+  if(b?.dataset.go)document.querySelector(b.dataset.go).scrollIntoView();
+});
+document.addEventListener("keydown",e=>{if(e.key==="Escape")toggle(false)});
+render();
+</script>
+</body>
+</html>
