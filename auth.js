@@ -24,8 +24,16 @@ const box=document.createElement('div');
 #auth .link{background:none;box-shadow:none;color:#2f4b9c;padding:6px;text-decoration:underline}
 @keyframes up{from{opacity:0;transform:translateY(30px)}}@keyframes bob{50%{transform:translateY(-8px)}}
 @media(prefers-reduced-motion:reduce){#auth *{animation:none!important}}
+#auth{background:radial-gradient(700px 600px at 50% 25%,#2f6b12,#0a1f06 55%,#030803);font-family:system-ui,sans-serif}
+#auth .float{display:none}#auth .brand{width:170px}#auth h1{margin:8px 0 0;font-size:34px;line-height:1.05;color:#fff}#auth h1 b{display:block;color:#7dff3a}
+#auth .card{background:linear-gradient(#3b5418,#14210c 70%);color:#fff;border:1px solid #ffffff22;box-shadow:0 30px 60px #0009,0 0 40px #5cff2233;font-family:inherit}
+#auth h2{font-family:inherit}#auth input{background:#0c1607;color:#fff;border:1px solid #6fbf3a66;border-radius:10px}#auth input:focus{outline:2px solid #7dff3a}
+#auth .link{color:#9dff66}#auth #li,#auth #su,#auth #lo{background:#7dff3a;color:#08200a;font-weight:700;border:0}
+#auth #li{width:60%;transition:transform .18s,width .25s}#auth #li.run{background:#777;color:#fff}#auth #li.ready{width:100%}
+#auth .ok{font-size:40px;width:76px;height:76px;line-height:76px;margin:0 auto;border-radius:50%;background:#7dff3a;color:#08200a}
+#auth .bit{position:absolute;width:7px;height:10px;pointer-events:none;animation:pop 1.4s ease-out forwards}@keyframes pop{to{transform:translate(var(--x),var(--y)) rotate(400deg);opacity:0}}
 </style>
-<aside><img class="brand" alt="steno लिपी" src="${document.getElementById('logo').src}"><p>Shorthand seekhiye, speed badhaiye</p><div class="float">${chips}</div></aside>
+<aside><img class="brand" alt="steno लिपी" src="${document.getElementById('logo').src}"><h1>Catch the<b>Button</b></h1><p>Shorthand seekhiye, speed badhaiye</p><div class="float">${chips}</div></aside>
 <main><div class="card"><h2 id="ti2">steno लिपी mein login</h2>
 <div id="lf"><input id="nm" placeholder="Poora naam" aria-label="Poora naam" hidden><input id="em" type="email" placeholder="Email" aria-label="Email"><input id="pw" type="password" placeholder="Password (kam se kam 6)" aria-label="Password">
 <button class="link" id="eye" type="button">Password dikhayein</button> <button class="link" id="fp" type="button">Password bhool gaye?</button>
@@ -41,7 +49,7 @@ if(!window.firebase)return say('Internet check karke page refresh karein.');
 firebase.initializeApp(FB);
 const auth=firebase.auth(),db=firebase.firestore();
 let dev;try{dev=localStorage.getItem('dev')||crypto.randomUUID();localStorage.setItem('dev',dev)}catch(e){return say('Browser storage band hai. Normal tab mein kholein.')}
-let signing=false;q('#lf').hidden=true;say('Ruk jaiye...');
+let signing=false,fresh=false;q('#lf').hidden=true;say('Ruk jaiye...');
 async function check(u){
  q('#lf').hidden=!!u;q('#lo').hidden=!u;lock(true);
  if(!u)return say('');
@@ -51,12 +59,22 @@ async function check(u){
   if(!d.approved)return say('Request bhej di gayi hai. Approval ke baad page refresh karein.');
   if(d.device==='')await ref.update({device:dev});
   else if(d.device!==dev)return say('Yeh account doosre device ke liye approve hai. Admin se sampark karein.');
-  say('');lock(false);
+  say('');fresh?won(d):lock(false);fresh=false;
  }catch(e){say('Check nahi ho paya: '+e.message)}
 }
 auth.onAuthStateChanged(u=>{if(!signing)check(u)});
-const go=async create=>{say('Ruk jaiye...');signing=true;try{const r=await auth[create?'createUserWithEmailAndPassword':'signInWithEmailAndPassword'](q('#em').value.trim(),q('#pw').value);say('');const n=q('#nm').value.trim();if(create&&n)await r.user.updateProfile({displayName:n});await check(r.user)}catch(e){say(e.message)}signing=false};
+const go=async create=>{say('Ruk jaiye...');signing=true;fresh=true;try{const r=await auth[create?'createUserWithEmailAndPassword':'signInWithEmailAndPassword'](q('#em').value.trim(),q('#pw').value);say('');const n=q('#nm').value.trim();if(create&&n)await r.user.updateProfile({displayName:n});await check(r.user)}catch(e){say(e.message)}signing=false};
 let reg=false;
+const li=q('#li'),full=()=>/\S+@\S+\.\S+/.test(q('#em').value.trim())&&q('#pw').value.length>=6;
+let side=1;const flee=e=>{if(full())return;e.preventDefault();side=-side;li.style.transform=`translateX(${side*30}%)`};
+const state=()=>{const f=full();li.classList.toggle('ready',f);li.classList.toggle('run',!f);if(f)li.style.transform=''};
+li.onpointerenter=li.onpointerdown=flee;q('#em').addEventListener('input',state);q('#pw').addEventListener('input',state);state();
+function won(d){const c=q('.card'),old=[...c.children];old.forEach(x=>x.hidden=true);
+ const w=document.createElement('div');w.innerHTML='<div class="ok">✓</div><h2>You\'re in!</h2><p></p><button id="lo" type="button">Go to dashboard</button>';
+ w.querySelector('p').textContent='Signed in as '+d.email;c.append(w);c.style.position='relative';
+ for(let i=0;i<40;i++){const b=document.createElement('i');b.className='bit';b.style.cssText=`left:50%;top:60px;background:hsl(${i*47},90%,60%);--x:${Math.random()*300-150}px;--y:${Math.random()*300-60}px`;c.append(b)}
+ w.querySelector('button').onclick=()=>{w.remove();c.querySelectorAll('.bit').forEach(b=>b.remove());old.forEach(x=>x.hidden=['lo','su','nm'].includes(x.id));q('#lf').hidden=true;q('#lo').hidden=false;lock(false)}}
+
  q('#sw2').onclick=()=>{reg=!reg;say('');q('#nm').hidden=q('#su').hidden=!reg;q('#li').hidden=q('#fp').hidden=reg;q('#ti2').textContent=reg?'Naya account banayein':'steno लिपी mein login';q('#sw2').textContent=reg?'Pehle se account hai? Login karein':'Naya account banayein'};
  q('#eye').onclick=()=>{const p=q('#pw'),h=p.type==='password';p.type=h?'text':'password';q('#eye').textContent=h?'Password chhupayein':'Password dikhayein'};
  q('#fp').onclick=()=>{const m=q('#em').value.trim();if(!m)return say('Pehle apna email likhein.');auth.sendPasswordResetEmail(m).then(()=>say('Reset link email par bhej diya hai.'),e=>say(e.message))};
